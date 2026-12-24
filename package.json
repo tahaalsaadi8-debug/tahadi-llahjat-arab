@@ -1,0 +1,14 @@
+{
+  "name": "tahadi-llahjat-arab",
+  "version": "1.0.0",
+  "description": "من يفهم لهجة الثاني؟ تحدي اللهجات العربية: دولة ضد دولة",
+  "main": "server.js",
+  "private": true,
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "start": "node server.js",
+    "check": "node check-options.js",
+    "test": "node check-options.js && node verify.js"
+  },
+  "license": "UNLICENSED"
+}
