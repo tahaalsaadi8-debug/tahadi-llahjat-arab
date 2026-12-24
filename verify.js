@@ -48,6 +48,22 @@ server.listen(PORT, async () => {
     r = await fetch(B + "/r/ABCDE"); assert.equal(r.status, 200); ok("GET /r/CODE يرجع الصفحة");
 
     assert(html.includes("١٥ لهجة") && !html.includes("١٢ لهجة")); ok("نص الرئيسية: «١٥ لهجة»");
+    // مزح النتيجة: لكل دولة ٢+ سطر فوز و٢+ خسارة، والحالات الخاصة موجودة، وكل سطر عنوان + سطر ثاني
+    {
+      const m = html.match(/<script type="application\/json" id="banterData">([\s\S]*?)<\/script>/); assert(m, "banterData ناقص");
+      const BT = JSON.parse(m[1]), ids = require("./data").COUNTRIES.map(x => x.id);
+      assert.equal(ids.length, 15);
+      for (const id of ids) {
+        assert(BT.dem[id], "نسبة ناقصة: " + id);
+        assert(BT.win[id] && BT.win[id].length >= 2, "فوز ناقص: " + id);
+        assert(BT.lose[id] && BT.lose[id].length >= 2, "خسارة ناقصة: " + id);
+      }
+      const all = [...Object.values(BT.win).flat(), ...Object.values(BT.lose).flat()];
+      for (const k of ["perfect", "closeWin", "zero", "closeLose", "draw"]) { assert(BT[k].length >= 2, "حالة ناقصة: " + k); all.push(...BT[k]); }
+      assert(all.every(l => Array.isArray(l) && l.length === 2 && l.every(t => typeof t === "string" && t.trim() && !/\{(?!o\}|c\}|d\}|me\})/.test(t))));
+      assert(html.includes('id="banter"') && html.includes('id="vsTease"'));
+      ok(`مزح النتيجة: ${ids.length} دولة، ${all.length} سطر، والحالات الخاصة (٥/٥، بشعرة، صفر، تعادل)`);
+    }
     const c = await j("/api/countries"); assert.equal(c.d.length, 15); assert(c.d.every(x => x.count >= 15)); ok("15 دولة، كل وحدة 15+ كلمة");
     // الشام انفصلت لأربع دول، كل وحدة علم واحد و15+ كلمة، وما فيه كلمة مكررة بين بنوكها
     assert(!c.d.some(x => x.id === "sham")); assert.equal(new Set(c.d.map(x => x.id)).size, 15);
