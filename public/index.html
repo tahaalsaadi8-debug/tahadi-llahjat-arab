@@ -62,12 +62,10 @@ button{cursor:pointer;-webkit-user-select:none;user-select:none}
 
 /* ── الأعلام داخل ميدالية: نفس الشكل على أندرويد وآيفون ── */
 .flag{font-family:var(--emoji);line-height:1;display:inline-block;font-style:normal}
-.flag.multi{display:inline-grid;grid-template-columns:repeat(2,auto);font-size:.5em;gap:.1em;vertical-align:middle}
 .fm{--s:44px;position:relative;flex:none;display:inline-grid;place-items:center;width:var(--s);height:var(--s);border-radius:50%;
   background:radial-gradient(circle at 50% 32%,#FFFDF8 0%,var(--paper) 55%,var(--paper-2) 100%);
   box-shadow:inset 0 0 0 1px rgba(168,124,46,.35),inset 0 -3px 6px rgba(168,124,46,.12),0 0 0 2px var(--brass-l),0 4px 10px -4px rgba(11,44,55,.45);overflow:hidden}
 .fm .flag{font-size:calc(var(--s) * .56);filter:drop-shadow(0 1px 1px rgba(0,0,0,.18))}
-.fm .flag.multi{font-size:calc(var(--s) * .27);gap:calc(var(--s) * .03)}
 .fm .flag.q{font-family:var(--kufi);font-weight:700;color:var(--ink-3);font-size:calc(var(--s) * .46);filter:none}
 
 /* ── أزرار ── */
@@ -117,10 +115,11 @@ button{cursor:pointer;-webkit-user-select:none;user-select:none}
 .mj-arch path{fill:none;stroke:var(--brass-l);stroke-width:1.6;opacity:.8}
 .mj-arch path.in{stroke-width:1;opacity:.3}
 .mj-arch path.glow{stroke-width:9;opacity:.07}
-.seat{position:absolute;width:12.6%;aspect-ratio:1;transform:translate(50%,-50%);pointer-events:none}
-.seat b{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 50% 32%,#FFFDF8,var(--paper) 55%,var(--paper-2));display:grid;place-items:center;box-shadow:inset 0 -2px 5px rgba(168,124,46,.18),0 0 0 2px var(--brass-l),0 5px 12px rgba(0,0,0,.3);font-size:26px;font-size:6.4cqi;transition:transform .55s var(--ease),box-shadow .55s;animation:seatIn .6s var(--pop) backwards;animation-delay:calc(var(--i) * 45ms + 120ms)}
+/* ١٥ مقعد: المسافة بين المراكز على القوس ≈ ١٣٪، والميدالية ١٠.٦٪ (ولما تكبر ×١.١٤ تبقى فيه فجوة حتى لو الجارين مضاءين) */
+.seat{position:absolute;width:10.6%;aspect-ratio:1;transform:translate(50%,-50%);pointer-events:none}
+.seat b{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 50% 32%,#FFFDF8,var(--paper) 55%,var(--paper-2));display:grid;place-items:center;box-shadow:inset 0 -2px 5px rgba(168,124,46,.18),0 0 0 2px var(--brass-l),0 5px 12px rgba(0,0,0,.3);font-size:22px;font-size:5.7cqi;transition:transform .55s var(--ease),box-shadow .55s;animation:seatIn .6s var(--pop) backwards;animation-delay:calc(var(--i) * 45ms + 120ms)}
 .seat b .flag{filter:drop-shadow(0 1px 1px rgba(0,0,0,.2))}
-.seat.on b{transform:scale(1.18);box-shadow:inset 0 -2px 5px rgba(168,124,46,.18),0 0 0 3px var(--brass-l),0 0 0 8px rgba(224,190,119,.22),0 0 22px 6px rgba(224,190,119,.25),0 6px 14px rgba(0,0,0,.3)}
+.seat.on b{transform:scale(1.14);box-shadow:inset 0 -2px 5px rgba(168,124,46,.18),0 0 0 3px var(--brass-l),0 0 0 6px rgba(224,190,119,.22),0 0 20px 5px rgba(224,190,119,.25),0 6px 14px rgba(0,0,0,.3)}
 @keyframes seatIn{from{opacity:0;transform:scale(.6)}}
 .mj-snd{position:absolute;top:4.2%;inset-inline-end:4.2%;z-index:2}
 .mj-center{position:absolute;top:24%;bottom:13%;inset-inline:18%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
@@ -169,7 +168,6 @@ button{cursor:pointer;-webkit-user-select:none;user-select:none}
 .lrow .rk{color:var(--ink-3);text-align:center;font-weight:600}
 .lrow .nm{display:flex;align-items:center;gap:10px;min-width:0}
 .lrow .nm .fm{--s:32px;box-shadow:inset 0 0 0 1px rgba(168,124,46,.3),0 0 0 1.5px var(--line),0 2px 4px -2px rgba(11,44,55,.4)}
-.lrow .nm .fm .flag.multi{font-size:10px;gap:1px}
 .lrow .nm>span:last-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lrow .n{text-align:center}
 .lrow.zero .n{color:var(--ink-3)}
@@ -235,7 +233,8 @@ button{cursor:pointer;-webkit-user-select:none;user-select:none}
 .search svg{position:absolute;inset-inline-start:16px;top:50%;transform:translateY(-50%);width:20px;height:20px;color:var(--ink-3);pointer-events:none}
 .search input{padding-inline-start:46px;border-radius:999px}
 .search input::-webkit-search-cancel-button{cursor:pointer}
-.cgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 10px;align-content:start;min-height:600px;padding:8px 0 110px}
+/* min-height = ارتفاع الشبكة كاملة (١٥ بطاقة: ٥ صفوف × ٣)، فالبحث يخفي بطاقات بدون ما تقصر الصفحة */
+.cgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 10px;align-content:start;min-height:calc((min(100vw,560px) - 52px) * 2.067 + 174px);padding:8px 0 110px}
 .tile{position:relative;aspect-ratio:100/124;border:0;background:none;padding:0 3px 12%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:5px;transition:transform .26s var(--ease)}
 .tile>*:not(.arch){position:relative}
 .tile .arch{filter:drop-shadow(0 8px 10px rgba(11,44,55,.1))}
@@ -358,7 +357,6 @@ button{cursor:pointer;-webkit-user-select:none;user-select:none}
 .turn.a{background:var(--me)} .turn.b{background:var(--op)}
 .chead .cat{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 4px 0 10px;border-radius:999px;background:rgba(233,222,200,.65);box-shadow:inset 0 0 0 1px var(--line-2);font-size:13px;color:var(--ink-2);white-space:nowrap;overflow:hidden;min-width:0}
 .chead .cat .fm{--s:22px;box-shadow:0 0 0 1.5px var(--brass-l)}
-.chead .cat .fm .flag.multi{font-size:6px;gap:0}
 .chead .cat>span:last-child{overflow:hidden;text-overflow:ellipsis}
 .tring{position:relative;margin-inline-start:auto;width:44px;height:44px;flex:none;display:grid;place-items:center}
 .tring svg{position:absolute;inset:0;width:44px;height:44px;transform:rotate(-90deg) scaleY(-1)}
@@ -512,7 +510,7 @@ button{cursor:pointer;-webkit-user-select:none;user-select:none}
 
 @media (min-width:600px){
   #app{padding-top:32px}
-  .cgrid{grid-template-columns:repeat(4,minmax(0,1fr));min-height:440px}
+  .cgrid{grid-template-columns:repeat(4,minmax(0,1fr));min-height:778px} /* ٤ صفوف × ٤ */
   .majlis{border-radius:30px}
 }
 @media (max-width:359px){
@@ -558,7 +556,7 @@ button{cursor:pointer;-webkit-user-select:none;user-select:none}
     </div>
     <p class="sr" id="seatsSr"></p>
   </div>
-  <p class="lede">١٢ لهجة في مجلس واحد. كل واحد يجاوب ٥ كلمات من لهجة خصمه، واللي يفهم الثاني أكثر يفوز.</p>
+  <p class="lede">١٥ لهجة في مجلس واحد. كل واحد يجاوب ٥ كلمات من لهجة خصمه، واللي يفهم الثاني أكثر يفوز.</p>
   <button class="go-online" data-mode="online">
     <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9c-2.6-2.6-3.8-5.6-3.8-9S9.4 5.6 12 3z"/></svg></span>
     <span><b>العب أونلاين</b><small>نلقى لك خصم من دولة ثانية</small><span class="live num" id="liveCount"><i></i><span>…</span></span></span>
@@ -777,8 +775,8 @@ const RM = matchMedia("(prefers-reduced-motion: reduce)");
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const pointsFor = (ok, ms) => ok ? 10 + (ms <= 4000 ? 1 : 0) : 0;
 const KEYS = ["أ", "ب", "ج", "د"];
-// ترتيب الدول على القوس من الشرق (يمين) إلى الغرب (يسار) مثل الخريطة
-const EAST_WEST = ["om", "ae", "kw", "iq", "sa", "ye", "sham", "eg", "sd", "tn", "dz", "ma"];
+// ترتيب الدول على القوس من الشرق (يمين) إلى الغرب (يسار) مثل الخريطة؛ الشام تكمل من العراق: سوريا، الأردن، لبنان، فلسطين، وبعدها مصر
+const EAST_WEST = ["om", "ae", "kw", "ye", "sa", "iq", "sy", "jo", "lb", "ps", "eg", "sd", "tn", "dz", "ma"];
 const ARCH = `<svg class="arch" viewBox="0 0 100 122" preserveAspectRatio="none" aria-hidden="true"><use href="#archD"/></svg>`;
 const IC_CHECK = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`;
 const IC_FLAME = `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2c.6 3.2 2.6 4.9 4.2 6.7C17.7 10.4 19 12.3 19 15a7 7 0 0 1-14 0c0-2.3 1-4 2.4-5.4.2 1.6.9 2.8 2.1 3.4C9 9.6 10 5.6 12 2z"/></svg>`;
@@ -871,13 +869,9 @@ function show(id) {
   if (changed) window.scrollTo({ top: 0, left: 0, behavior: "instant" });
   const h = $("#" + id + " [tabindex='-1']"); if (h && changed) h.focus({ preventScroll: true });
 }
-function flagHTML(c) {
-  const cps = Array.from(c.flag);
-  if (cps.length <= 2) return `<span class="flag">${c.flag}</span>`;
-  const pairs = []; for (let i = 0; i < cps.length; i += 2) pairs.push(cps[i] + (cps[i + 1] || ""));
-  return `<span class="flag multi" role="img" aria-label="${esc(c.name)}">${pairs.map(p => `<span>${p}</span>`).join("")}</span>`;
-}
-// العلم داخل ميدالية دائرية: يطلع مرتب على كل الأجهزة، والشام ٤ أعلام صغيرة مرتبة
+// كل دولة علم واحد (الشام صارت ٤ دول مستقلة)
+const flagHTML = c => `<span class="flag">${c.flag}</span>`;
+// العلم داخل ميدالية دائرية: يطلع مرتب على كل الأجهزة
 const medal = (c, cls = "") => `<span class="fm${cls ? " " + cls : ""}">${c ? flagHTML(c) : `<span class="flag q">؟</span>`}</span>`;
 const dialectB = c => "ب" + c.dialect; // بالعُماني
 const norm = s => String(s).replace(/[\u064B-\u0652\u0640]/g, "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").toLowerCase();
@@ -997,10 +991,10 @@ async function heartbeat() {
   } catch {}
 }
 function renderLedger(board) {
-  // دايماً ١٢ صف: الارتفاع ثابت قبل وبعد تحميل الأرقام
+  // دايماً صف لكل دولة (١٥): الارتفاع ثابت قبل وبعد تحميل الأرقام
   const rows = board || S.list.map(c => ({ id: c.id, name: c.name, matches: 0, wins: 0, points: 0 }));
   $("#ledger").innerHTML = `<div class="lrow head"><span></span><span>الدولة</span><span class="n">مباريات</span><span class="n">فوز</span><span class="n">نقاط</span></div>` +
-    rows.slice(0, 12).map((r, i) => {
+    rows.filter(r => S.C[r.id]).slice(0, S.list.length).map((r, i) => {
       const z = !r.matches;
       return `<div class="lrow${z ? " zero" : i === 0 ? " top" : ""}"><span class="rk">${z ? "" : i + 1}</span><span class="nm">${medal(S.C[r.id])}<span>${esc(r.name)}</span></span><span class="n">${z ? "—" : r.matches}</span><span class="n">${z ? "—" : r.wins}</span><span class="n">${z ? "—" : r.points}</span></div>`;
     }).join("");
@@ -1132,7 +1126,7 @@ function joinQueue(name, country) {
     const others = S.list.filter(c => c.id !== country); let i = 0;
     Q.ct = setInterval(() => {
       const el = $("#qCycle"); el.classList.add("fade");
-      setTimeout(() => { if (S.queue !== Q) return; const c = others[i++ % others.length]; el.classList.remove("q"); el.textContent = c.flagShort || Array.from(c.flag).slice(0, 2).join(""); el.classList.remove("fade"); }, 220);
+      setTimeout(() => { if (S.queue !== Q) return; const c = others[i++ % others.length]; el.classList.remove("q"); el.textContent = c.flag; el.classList.remove("fade"); }, 220);
     }, 900);
   }
   api.post("/api/queue", { name, country, pid: cid }).then(r => {
