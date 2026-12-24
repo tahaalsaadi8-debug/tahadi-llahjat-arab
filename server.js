@@ -17,6 +17,10 @@ const ONLINE_WINDOW_MS = 45000; // يعتبر متصل لو نبض خلال 45 �
 const AWAY_MS = 12000;          // الخصم ما رد خلال 12 ثانية → «الخصم انقطع؟»
 const GONE_MS = 60000;          // دقيقة كاملة → الغرفة تنتهي
 const ROOM_TTL_MS = 2 * 60 * 60 * 1000;
+// طابور اللعب أونلاين (قابلة للتعديل من البيئة عشان الاختبار)
+const QUEUE_STALE_MS = Number(process.env.QUEUE_STALE_MS) || 30000; // ما سأل خلال 30 ثانية → يطلع من الطابور
+const SAME_AFTER_MS = Number(process.env.SAME_AFTER_MS) || 20000;   // بعد 20 ثانية نعرض «العب ضد نفس الدولة»
+const MATCHED_KEEP_MS = 60000;                                       // التذكرة المطابقة تنحفظ دقيقة لين يستلمها صاحبها
 
 const BY_ID = Object.fromEntries(COUNTRIES.map(c => [c.id, c]));
 const INDEX_HTML = path.join(__dirname, "public", "index.html");
@@ -24,12 +28,13 @@ const INDEX_HTML = path.join(__dirname, "public", "index.html");
 // ───────── الحالة في الذاكرة ─────────
 const stats = {
   startedAt: Date.now(), visits: 0, uniques: new Set(), apiCalls: 0,
-  matches: { cpu: 0, local: 0, room: 0 }, roomsCreated: 0, roomsJoined: 0,
-  pairs: {}, daily: {}
+  matches: { cpu: 0, local: 0, room: 0, online: 0 }, roomsCreated: 0, roomsJoined: 0,
+  queueJoins: 0, onlinePairs: 0, pairs: {}, daily: {}
 };
 const board = Object.fromEntries(COUNTRIES.map(c => [c.id, { matches: 0, wins: 0, draws: 0, points: 0, correct: 0, asked: 0 }]));
 const online = new Map(); // cid → lastSeen
 const rooms = new Map();  // code → room
+const queue = new Map();  // ticket → waiter
 
 const today = () => new Date().toISOString().slice(0, 10);
 function bumpDaily(key) {
@@ -123,7 +128,7 @@ function tick(room) {
       room.status = "done";
       if (!room.recorded) {
         room.recorded = true;
-        recordMatch("room", room.host, room.guest);
+        recordMatch(room.mode === "online" ? "online" : "room", room.host, room.guest);
       }
     }
   }
@@ -135,7 +140,57 @@ function tick(room) {
   }
   if (now - lastAny > ROOM_TTL_MS) rooms.delete(room.code);
 }
-setInterval(() => { for (const r of rooms.values()) tick(r); onlineCount(); }, 5000).unref();
+setInterval(() => { for (const r of rooms.values()) tick(r); pruneQueue(); onlineCount(); }, 5000).unref();
+
+// ───────── طابور اللعب أونلاين ─────────
+// كل لاعب ينتظر بتذكرة. نطابقه مع أول منتظر من دولة ثانية.
+// نفس الدولة: ما نطابق إلا لو الاثنين ضغطوا «العب ضد نفس الدولة» (بعد 20 ثانية انتظار).
+// ما يتطابق لاعب مع نفسه (نفس pid)، والمنتظر اللي ما سأل 30 ثانية يطلع.
+function pruneQueue() {
+  const now = Date.now();
+  for (const [t, w] of queue) {
+    if (w.status === "waiting" && now - w.lastSeen > QUEUE_STALE_MS) queue.delete(t);
+    else if (w.status === "matched" && now - w.matchedAt > MATCHED_KEEP_MS) queue.delete(t);
+  }
+}
+const waiters = () => [...queue.values()].filter(w => w.status === "waiting").sort((x, y) => x.joinedAt - y.joinedAt);
+function canPair(a, b) {
+  if (a === b || a.pid === b.pid) return false;
+  if (a.country !== b.country) return true;
+  return a.acceptSame && b.acceptSame;
+}
+function tryPair() {
+  pruneQueue();
+  const list = waiters();
+  for (let i = 0; i < list.length; i++) {
+    const a = list[i]; if (a.status !== "waiting") continue;
+    // نفضّل دولة مختلفة: ندور عليها أول، وبعدين نفس الدولة لو الاثنين موافقين
+    const b = list.find(x => x !== a && x.status === "waiting" && x.pid !== a.pid && x.country !== a.country)
+      || list.find(x => x !== a && x.status === "waiting" && canPair(a, x));
+    if (!b) continue;
+    if (rooms.size > 3000) return;
+    const code = newCode();
+    const host = newPlayer(a.name, a.country, "لاعب");
+    const guest = newPlayer(b.name, b.country, "لاعب");
+    const room = { code, mode: "online", status: "waiting", round: 0, created: Date.now(), host, guest, guestCountry: b.country };
+    rooms.set(code, room);
+    startRound(room);
+    const now = Date.now();
+    Object.assign(a, { status: "matched", matchedAt: now, match: { code, token: host.token } });
+    Object.assign(b, { status: "matched", matchedAt: now, match: { code, token: guest.token } });
+    stats.onlinePairs++;
+  }
+}
+function queueView(w) {
+  if (w.status === "matched") return { status: "matched", code: w.match.code, token: w.match.token };
+  const now = Date.now();
+  const others = waiters().filter(x => x !== w && x.pid !== w.pid);
+  const same = others.filter(x => x.country === w.country);
+  return { status: "waiting", waited: now - w.joinedAt, sameAfter: SAME_AFTER_MS,
+    waiting: others.length + 1, online: onlineCount(), acceptSame: w.acceptSame,
+    sameAvailable: same.length > 0 && now - w.joinedAt >= SAME_AFTER_MS,
+    sameReady: same.some(x => x.acceptSame) };
+}
 
 function playerView(p, revealAll) {
   if (!p) return null;
@@ -151,7 +206,7 @@ function roomState(room, me) {
   const isHost = me === room.host;
   const opp = isHost ? room.guest : room.host;
   const now = Date.now();
-  const s = { code: room.code, status: room.status, round: room.round, role: isHost ? "host" : "guest",
+  const s = { code: room.code, mode: room.mode || "room", status: room.status, round: room.round, role: isHost ? "host" : "guest",
     now, startAt: room.startAt, qTime: Q_TIME_MS,
     me: playerView(me, room.status === "done"), opp: playerView(opp, room.status === "done"),
     hostCountry: room.host.country, guestCountry: room.guestCountry };
@@ -231,6 +286,41 @@ async function handle(req, res) {
     if (!["cpu", "local"].includes(b.mode) || !ok(b.a) || !ok(b.b)) return send(res, 400, { error: "نتيجة غير صالحة" });
     recordMatch(b.mode, b.a, b.b);
     return send(res, 200, { ok: true });
+  }
+
+  // اللعب أونلاين: الطابور
+  if (M === "POST" && p === "/api/queue") {
+    if (limited(req, "queue", 60, 600000)) return send(res, 429, { error: "دخلت الطابور كثير، انتظر شوي" });
+    let b; try { b = await readBody(req); } catch { return send(res, 400, { error: "طلب غلط" }); }
+    if (!validCountry(b.country)) return send(res, 400, { error: "اختر دولتك" });
+    const pid = typeof b.pid === "string" && /^[a-z0-9]{8,32}$/i.test(b.pid) ? b.pid : token();
+    if (queue.size > 5000) return send(res, 503, { error: "السيرفر مزحوم، جرب بعد شوي" });
+    // نفس اللاعب دخل مرة ثانية (تبويب ثاني أو تحديث): نشيل تذكرته القديمة
+    for (const [t, w] of queue) if (w.pid === pid && w.status === "waiting") queue.delete(t);
+    const now = Date.now();
+    const w = { ticket: token(), pid, name: cleanName(b.name, BY_ID[b.country].name), country: b.country,
+      joinedAt: now, lastSeen: now, acceptSame: false, status: "waiting", match: null, matchedAt: 0 };
+    queue.set(w.ticket, w);
+    online.set("q:" + pid, now); stats.queueJoins++;
+    tryPair();
+    return send(res, 200, { ticket: w.ticket, ...queueView(w) });
+  }
+  let qm = p.match(/^\/api\/queue\/([a-f0-9]{24})(?:\/(leave|same))?$/);
+  if (qm) {
+    const action = qm[2] || "state";
+    const wantMethod = action === "state" ? "GET" : "POST";
+    if (M !== wantMethod) return send(res, 405, { error: "طريقة الطلب غلط" }, undefined, { Allow: wantMethod });
+    pruneQueue();
+    const w = queue.get(qm[1]);
+    if (!w) return send(res, 404, { error: "انتهى انتظارك، ادخل الطابور من جديد" });
+    if (action === "leave") {
+      queue.delete(w.ticket);
+      return send(res, 200, { ok: true });
+    }
+    w.lastSeen = Date.now(); online.set("q:" + w.pid, w.lastSeen);
+    if (action === "same" && w.status === "waiting") w.acceptSame = true;
+    tryPair();
+    return send(res, 200, queueView(w));
   }
 
   // غرف تحدي الصديق
@@ -317,7 +407,8 @@ function adminPage(req, res, url) {
     if (limited(req, "admin", 20, 600000)) return send(res, 429, "انتظر شوي", "text/plain; charset=utf-8");
     return send(res, 401, "مفتاح غلط", "text/plain; charset=utf-8");
   }
-  const totalM = stats.matches.cpu + stats.matches.local + stats.matches.room;
+  const totalM = stats.matches.cpu + stats.matches.local + stats.matches.room + stats.matches.online;
+  const inQueue = waiters().length;
   const up = Math.round((Date.now() - stats.startedAt) / 60000);
   const pairs = Object.entries(stats.pairs).sort((x, y) => y[1] - x[1]).slice(0, 10)
     .map(([k, n]) => `<tr><td>${k.split("-").map(id => esc(BY_ID[id].flagShort || BY_ID[id].flag) + " " + esc(BY_ID[id].name)).join(" ضد ")}</td><td>${n}</td></tr>`).join("");
@@ -335,7 +426,7 @@ table{width:100%;border-collapse:collapse;background:#fff;border-radius:10px;ove
 th,td{padding:8px 10px;border-bottom:1px solid #E1E6EC;text-align:right}th{background:#1D3270;color:#fff;font-weight:600}h2{font-size:1.05rem}</style>
 <main><h1>إحصائيات اللعبة</h1><p class="s">من آخر تشغيل قبل ${up} دقيقة. البيانات في الذاكرة وتنمسح مع إعادة التشغيل.</p>
 <div class="k"><div>زيارات<b>${stats.visits}</b></div><div>زوار مميزين<b>${stats.uniques.size}</b></div><div>متصلين الحين<b>${onlineCount()}</b></div>
-<div>مباريات<b>${totalM}</b></div><div>ضد الكمبيوتر<b>${stats.matches.cpu}</b></div><div>نفس الجهاز<b>${stats.matches.local}</b></div>
+<div>مباريات<b>${totalM}</b></div><div>أونلاين<b>${stats.matches.online}</b></div><div>دخلوا الطابور<b>${stats.queueJoins}</b></div><div>ينتظرون الحين<b>${inQueue}</b></div><div>ضد الكمبيوتر<b>${stats.matches.cpu}</b></div><div>نفس الجهاز<b>${stats.matches.local}</b></div>
 <div>تحدي صديق<b>${stats.matches.room}</b></div><div>غرف انفتحت<b>${stats.roomsCreated}</b></div><div>غرف اكتملت<b>${stats.roomsJoined}</b></div><div>غرف شغالة<b>${activeRooms}</b></div></div>
 <h2>الدول</h2><table><tr><th>الدولة</th><th>مباريات</th><th>فوز</th><th>تعادل</th><th>نقاط</th><th>نسبة الفهم</th></tr>${rows}</table>
 <h2>أكثر المواجهات</h2><table><tr><th>المواجهة</th><th>مرات</th></tr>${pairs || '<tr><td colspan="2">ما فيه مباريات للحين</td></tr>'}</table>
@@ -350,4 +441,4 @@ server.requestTimeout = 15000;
 if (require.main === module) {
   server.listen(PORT, () => console.log(`من يفهم لهجة الثاني؟ → http://localhost:${PORT}`));
 }
-module.exports = { server, makeQuiz, pointsFor };
+module.exports = { server, makeQuiz, pointsFor, QUEUE_STALE_MS, SAME_AFTER_MS };
