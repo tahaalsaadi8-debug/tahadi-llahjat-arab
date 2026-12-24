@@ -255,6 +255,10 @@ async function handle(req, res) {
     return fs.readFile(INDEX_HTML, (err, buf) => err ? send(res, 500, "index missing", "text/plain")
       : send(res, 200, buf, "text/html; charset=utf-8", { "Cache-Control": "no-cache" }));
   }
+  if (M === "GET" && p === "/og.jpg") {
+    return fs.readFile(path.join(__dirname, "public", "og.jpg"), (err, buf) => err ? send(res, 404, "not found", "text/plain")
+      : send(res, 200, buf, "image/jpeg", { "Cache-Control": "public, max-age=86400" }));
+  }
   if (M === "GET" && p === "/healthz") return send(res, 200, { ok: true });
   if (p === "/admin") return adminPage(req, res, url);
   if (!p.startsWith("/api/")) return send(res, 404, { error: "مو موجود" });
