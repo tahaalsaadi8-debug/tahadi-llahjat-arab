@@ -311,6 +311,7 @@ button{cursor:pointer;-webkit-user-select:none;user-select:none}
 .vs-line{margin:24px auto 8px;max-width:30ch;text-align:center;font-size:16px;line-height:1.6;height:3.2em;color:var(--brass-xl);animation:lineIn .5s .6s var(--ease) both}
 @keyframes lineIn{from{opacity:0;transform:translateY(8px)}}
 .vs-count{font-family:var(--kufi);font-size:56px;font-weight:700;line-height:1;height:1em;color:#fff;text-shadow:0 0 24px rgba(224,190,119,.5)}
+.vs-tease{margin:16px 0 0;height:1.6em;line-height:1.6;font-size:14px;font-weight:600;color:var(--brass-l);opacity:.85;white-space:nowrap;animation:lineIn .5s .95s var(--ease) both}
 
 /* ═════════ اللعب ═════════ */
 .ptop{display:flex;align-items:center;gap:8px;height:44px;margin-bottom:10px}
@@ -442,6 +443,26 @@ button{cursor:pointer;-webkit-user-select:none;user-select:none}
 .verdict h2{font-family:var(--kufi);font-weight:700;font-size:clamp(46px,14vw,72px);line-height:1.3;margin:0;animation:pop .6s var(--pop) both}
 @keyframes pop{from{opacity:0;transform:scale(1.35)}}
 .verdict p{margin:2px auto 0;color:var(--ink-2);max-width:34ch;animation:lineIn .5s .25s var(--ease) both}
+/* كلمة المجلس: مكانها محجوز ويتعبّى قبل ما تنعرض الشاشة، فما فيه أي تحريك للصفحة */
+.banter{--bt:var(--brass);--bt-bg:var(--paper);position:relative;isolation:isolate;overflow:hidden;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:14px;min-height:104px;margin:18px 0 0;padding:14px 16px;border-radius:18px;
+  background:linear-gradient(160deg,var(--bt-bg),var(--paper) 70%);box-shadow:inset 0 0 0 1px var(--line),0 12px 26px -18px rgba(11,44,55,.5);animation:btIn .6s .32s var(--ease) both}
+.banter::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--lattice) center/34px 34px;opacity:.16;-webkit-mask:linear-gradient(to right,#000,transparent 55%);mask:linear-gradient(to right,#000,transparent 55%);pointer-events:none}
+.banter.win{--bt:var(--me);--bt-bg:var(--me-soft)}
+.banter.lose{--bt:var(--op);--bt-bg:var(--op-soft)}
+.banter.draw{--bt:var(--brass-d);--bt-bg:var(--brass-xl)}
+.banter.perfect{--bt:var(--brass-d);--bt-bg:var(--brass-xl);box-shadow:inset 0 0 0 1.5px var(--brass-l),0 0 0 4px rgba(224,190,119,.22),0 14px 30px -16px rgba(168,124,46,.7)}
+.banter.empty{visibility:hidden}
+.bt-seal{position:relative;width:60px;height:60px;display:grid;place-items:center;animation:btSeal .55s .5s var(--pop) both}
+.bt-seal::before,.bt-seal::after{content:"";position:absolute;inset:6px;border-radius:6px;background:var(--bt);opacity:.14}
+.bt-seal::after{transform:rotate(45deg)}
+.bt-seal .fm{--s:42px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12),0 0 0 2.5px var(--bt),0 4px 10px -4px rgba(11,44,55,.45)}
+.bt-txt{display:flex;flex-direction:column;gap:1px;min-width:0}
+.bt-k{font-size:12.5px;font-weight:700;color:var(--bt);letter-spacing:0;line-height:1.4}
+.bt-h{font-family:var(--kufi);font-weight:700;font-size:21px;line-height:1.35;color:var(--ink);text-wrap:balance}
+.banter.perfect .bt-h{color:var(--brass-d)}
+.bt-s{font-size:15px;line-height:1.55;color:var(--ink-2);text-wrap:pretty}
+@keyframes btIn{from{opacity:0;transform:translateY(10px) scale(.97)}}
+@keyframes btSeal{from{opacity:0;transform:scale(.4) rotate(-40deg)}}
 .rface{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin:22px 0 18px}
 .rcard{position:relative;aspect-ratio:100/122;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:0 6% 12%;gap:3px;text-align:center;animation:lineIn .55s var(--ease) backwards}
 .rcard.op{animation-delay:.08s}
@@ -651,6 +672,7 @@ button{cursor:pointer;-webkit-user-select:none;user-select:none}
   </div>
   <p class="vs-line" id="vsLine"></p>
   <div class="vs-count num" id="vsCount">3</div>
+  <p class="vs-tease" id="vsTease"></p>
 </section>
 
 <!-- اللعب -->
@@ -710,6 +732,10 @@ button{cursor:pointer;-webkit-user-select:none;user-select:none}
 <section id="result" class="screen" hidden>
   <div class="rtop"><button class="iconbtn snd" type="button" aria-pressed="false" aria-label="كتم الصوت"><svg class="s-on" aria-hidden="true"><use href="#icSndOn"/></svg><svg class="s-off" aria-hidden="true"><use href="#icSndOff"/></svg></button></div>
   <div class="verdict"><h2 id="vTitle" tabindex="-1"></h2><p id="vText"></p></div>
+  <div class="banter" id="banter" aria-live="polite">
+    <span class="bt-seal" id="btSeal" aria-hidden="true"></span>
+    <div class="bt-txt"><small class="bt-k" id="btKick"></small><strong class="bt-h" id="btHead"></strong><span class="bt-s" id="btSub"></span></div>
+  </div>
   <div class="rface" id="rFace"></div>
   <div id="recaps"></div>
   <div class="share">
@@ -766,6 +792,51 @@ button{cursor:pointer;-webkit-user-select:none;user-select:none}
 <div class="netbar" id="netbar" hidden>النت ضعيف، نحاول نرجع…</div>
 <div id="fx" aria-hidden="true"></div>
 
+<!-- مزح النتيجة: لكل دولة الخصم سطور فوز وخسارة، وحالات خاصة. {o}=الخصم {c}=دولته {d}=نسبته {me}=دولتي -->
+<script type="application/json" id="banterData">
+{
+ "dem": {"sa":"سعودي","om":"عُماني","ae":"إماراتي","kw":"كويتي","eg":"مصري","iq":"عراقي","sy":"سوري","lb":"لبناني","jo":"أردني","ps":"فلسطيني","ye":"يمني","ma":"مغربي","dz":"جزائري","tn":"تونسي","sd":"سوداني"},
+ "win": {
+  "sa":[["ما شاء الله! عندك عرق سعودي؟","فزت عليهم بلهجتهم… ذا ما يسويها إلا سعودي متنكّر."],["وش ذا يا رجل؟ سعودي ولا إيش؟","فهمت السعودي كأنك ساكن بالرياض من عشرين سنة."],["أبشر بالعز! الديرة تعرفك","شكلك متعشّي كبسة عندهم أكثر من مرة."]],
+  "om":[["ما شاء الله، عُماني أصيل ولا عشت عندنا؟","فهمت العُماني ولا كأنك غريب عن الديار."],["زين وايد! شكلك من مسقط","لهجة عُمان فتحت لك الباب، والحلوى تنتظرك."],["عرق عُماني واضح عليك","اعترف، كم صيف قضيته في صلالة؟"]],
+  "ae":[["ما شاء الله! إماراتي ولا شو؟","فهمت الإماراتي كأنك مولود في دبي، يا حليلك."],["شو هالمستوى؟ عرقك إماراتي أكيد","عطوك الإقامة الذهبية في اللهجة."],["زين ما سويت! الإمارات تعرفك","شكلك فاطر خمير وجباب أكثر من مرة."]],
+  "kw":[["عاد هذي مو طبيعية! كويتي ولا شنو؟","فهمت الكويتي كأنك ساكن بالسالمية."],["يا سلام عليك! عرقك كويتي أكيد","شكلك ماكل مچبوس بالديوانية أكثر من مرة."],["والله إنك قدها! الكويت تعرفك","اللهجة الكويتية سلّمتك مفتاح الديوانية."]],
+  "eg":[["إيه ده! مصري من زمان ولا إيه؟","فزت عليهم بلهجتهم… أكيد متربّي على الأفلام القديمة."],["يا سلام يا سلام! عرقك مصري","شكلك واكل كشري أكثر من الرز."],["جامد جدًا! مصر بتسلّم عليك","فهمت المصري كأنك من شبرا."]],
+  "iq":[["شنو هذا؟ عراقي وتخبّي علينا؟","فهمت العراقي كأنك من بغداد، عيني عليك."],["عاشت إيدك! عرقك عراقي","شكلك شارب استكان چاي بالكرادة."],["هلا بالعراقي الجديد","اللهجة العراقية سلّمتك مفاتيحها."]],
+  "sy":[["شو هالحكي؟ سوري ولا شو؟","فهمت الشامي كأنك من الشام القديمة."],["يا عيني عليك! عرقك سوري","شكلك ماكل شاورما بباب توما أكثر من مرة."],["تكرم عينك! سوريا بتعرفك","كلمة كلمة فهمتها، ولا كأنها أول مرة."]],
+  "lb":[["يا ربي شو حلو! لبناني ولا شو؟","فهمت اللبناني بدون ولا «هاي، كيفك، ça va»."],["برافو عليك! عرقك لبناني","شكلك ماكل تبولة بالجبل أكثر من مرة."],["إنت كتير مهضوم! لبنان بتعرفك","اللهجة اللبنانية فتحت لك البلكون."]],
+  "jo":[["يا زلمة! أردني ولا شو؟","فهمت الأردني كأنك من عمّان."],["نشمي والله! عرقك أردني","شكلك ماكل منسف بإيدك أكثر من مرة."],["هيك الشغل! الأردن بتسلّم عليك","ولا كلمة فاتتك… نشمي رسمي."]],
+  "ps":[["يا سلام! فلسطيني ولا شو؟","فهمت الفلسطيني كأنك من القدس."],["عرقك فلسطيني أكيد","شكلك ماكل مقلوبة عند ستّك."],["والله وعرفتها! فلسطين بتعرفك","اللهجة الفلسطينية سلّمت عليك وقالت: أهلين."]],
+  "ye":[["ما شاء الله! يمني ولا إيش؟","فهمت اليمني كأنك من صنعاء القديمة."],["عرقك يمني واضح","شكلك ماكل سلتة ومندي أكثر من مرة."],["قدها وقدود! اليمن تعرفك","اليمني سلّمك اللهجة على صحن عسل دوعني."]],
+  "ma":[["واخا! مغربي ولا تعلمت الدارجة سر؟","فهمت المغربي… وهذا لحاله إنجاز."],["زوين بزاف! عرقك مغربي","شكلك شارب أتاي بالنعناع في مراكش."],["مزيان! المغرب كيسلّم عليك","الدارجة ما تنفهم إلا لو عندك أصل."]],
+  "dz":[["صحّة! جزائري ولا واش؟","فهمت الجزائري، والله ما هي ساهلة."],["عرقك جزائري واضح","شكلك ماكل كسكسي عند يمّا أكثر من مرة."],["يعطيك الصحة! الجزائر تعرفك","الدزيري سلّمك مفاتيحه."]],
+  "tn":[["يعيشك! تونسي ولا شنوة؟","فهمت التونسي كأنك من سيدي بوسعيد."],["برشا باهي! عرقك تونسي","شكلك فاطر لبلابي كل صباح."],["تونس تعرفك برشا","اللهجة التونسية قالت لك: مرحبا بيك."]],
+  "sd":[["يا زول! سوداني ولا شنو؟","فهمت السوداني كأنك من الخرطوم."],["عرقك سوداني واضح يا زول","شكلك شارب جبنة سودانية أكثر من مرة."],["سمح شديد! السودان تعرفك","اللهجة السودانية فتحت لك قلبها."]]
+ },
+ "lose": {
+  "sa":[["السعودي غلبك بلهجته، عادي","العرق لحاله ما يكفي… يبي لك جلسة استراحة وحدة."],["لا تزعل، حتى أهل الديرة يغلطون","بس مو بهالكثر. عيدها وورّهم."],["وش السالفة؟ اللهجة غلبتك","خذ لك فنجال قهوة وعيدها، بتضبط."]],
+  "om":[["عُمان كسبت هالمرة","اللهجة العُمانية تبي لها صبر وفنجال قهوة. عيدها."],["ما عليه، العُماني هادي بس كلماته صعبة","جرّب مرة ثانية وبتمسكها."],["العُماني قالها لك بهدوء… وما فهمت","عادي، الحلوى تبي وقت تنطبخ، وأنت بعد."]],
+  "ae":[["الإماراتي غلبك… شو بلاك؟","عادي، ترا اللهجة لها أسرارها. عيدها."],["لا تزعل، يا حليلك حاولت","المرة الجاية بتقول: شو هالسهالة!"]],
+  "kw":[["الكويتي غلبك… شنو صاير؟","عادي، تبي لك قعدة ديوانية وحدة وتضبط."],["لا تزعل، اللهجة الكويتية لها نكهة","عيدها، وهالمرة ركّز زين."]],
+  "eg":[["المصري غلبك، معلش","بكرة تفهمها يا باشا، عيدها."],["يا خبر! ولا كلمة دخلت؟","شوف لك فيلم مصري الليلة وارجع."]],
+  "iq":[["العراقي غلبك… ماكو مشكلة","عيدها، وبعدين نشرب چاي سوا."],["لا تزعل عيني","العراقي صعب شوي، بس أنت مو هيّن."]],
+  "sy":[["السوري غلبك… ولا يهمك","شوي شوي بتتعلم، الشام ما انبنت بيوم."],["ما فهمت عليه؟ عادي","اسمع لك مسلسل شامي الليلة وارجع."]],
+  "lb":[["اللبناني غلبك… معليش","اللهجة اللبنانية سريعة، خذ نفس وعيدها."],["ولو! راحت عليك؟","عادي، تبي لك صيفية بالجبل وتضبط."]],
+  "jo":[["الأردني غلبك… ولا يهمك يا زلمة","صحن منسف وترجع أقوى."],["شو صار؟ اللهجة غلبتك","عادي، عيدها وبتصير نشمي."]],
+  "ps":[["الفلسطيني غلبك… ولا يهمك","صحن مسخّن وبتضبط. عيدها."],["يا حرام! راحت عليك","عادي، اللهجة لها سر. جرّب مرة ثانية."]],
+  "ye":[["اليمني غلبك… ولا يهمك","اليمني أصل العرب، طبيعي تتعب. عيدها."],["ما عليك، اللهجة صعبة شوي","كاس شاي عدني وعيدها."]],
+  "ma":[["المغربي غلبك… عادي بزاف","الدارجة صعبة حتى علينا، عيدها."],["ما عليه، الدارجة غلبتك","كاس أتاي وعيدها، بتولّي تفهم."]],
+  "dz":[["الجزائري غلبك… ماكاش مشكل","الدزيري صعب شوي، عيدها وبتضبط."],["واش صرا؟ اللهجة غلبتك","عادي، عيدها وركّز."]],
+  "tn":[["التونسي غلبك… ما فماش مشكل","برشا كلمات صعبة، عيدها."],["شنوة صار؟ راحت عليك","عادي، صحن كسكسي وعيدها."]],
+  "sd":[["السوداني غلبك… ما في عوجة","يا زول، عيدها وبتضبط."],["ولا يهمك يا زول","السودانيين صبورين، خذ منهم شوي وعيدها."]]
+ },
+ "perfect":[["٥ من ٥! اعترف، أنت {d} وتخبّي","ولا غلطة وحدة في لهجة {c}. نبي نشوف الجواز."],["علامة كاملة! {c} تطالب فيك","هذا مو فوز، هذا تصريح إقامة في اللهجة."],["ولا غلطة! {d} أصلي معتمد","حتى أهل {c} بيجون يتعلمون منك."]],
+ "closeWin":[["فزت بشعرة!","على {o}… الفرق شوي بس. العرق {d} موجود، يبي له تقوية."],["على الحافة!","غلبت {o} بفرق بسيط. لهجة {c} قريبة منك، بس مو مرة."],["فزت بالعافية!","كانت بتروح عليك… بس العرق {d} فزع لك آخر لحظة."]],
+ "zero":[["صفر من ٥… ولا كلمة!","لهجة {c} سألت عنك وقالت: مين هذا؟ عيدها، ما عليك."],["ولا وحدة صح!","لو جاوبت وعيونك مسكّرة كان يمكن جبت وحدة. يلا مرة ثانية."],["صفر نظيف!","لا عرق {d} ولا حتى جيرة… بس المراجعة تحت تعلّمك الخمس كلها."]],
+ "closeLose":[["كنت قريب مرة!","شوي بس وكان الفوز لك على {o}. عيدها."],["يا خسارة!","الفرق شعرة. العرق {d} كان بيصحى، بس تأخر شوي."],["قربت وايد!","{o} فلت منك بفرق بسيط. المباراة الجاية لك."]],
+ "draw":[["كل واحد فاهم الثاني نص فهم","مباراة ثانية تحسم مين عرقه أقوى."],["لا غالب ولا مغلوب","{me} و{c} طلعوا أهل وجيران. عيدوها وشوفوا."],["راس براس!","شكل فيه نسب بين {me} و{c}."]]
+}
+</script>
 <script>
 "use strict";
 const Q_MS = 10000, N = 5;
@@ -1205,12 +1276,12 @@ function newOpponent() {
 }
 
 // ═════════ شاشة «ضد» ═════════
-function showVS(a, b, line, untilLocal, done) {
+function showVS(a, b, line, untilLocal, done, tease = "نشوف عرقك من وين…") {
   const A = S.C[a.country], B = S.C[b.country];
   $("#vsAFlag").innerHTML = medal(A); $("#vsBFlag").innerHTML = medal(B);
   $("#vsAName").textContent = a.name; $("#vsBName").textContent = b.name;
   $("#vsACountry").textContent = a.name === A.name ? "" : A.name; $("#vsBCountry").textContent = b.name === B.name ? "" : B.name;
-  $("#vsLine").textContent = line;
+  $("#vsLine").textContent = line; $("#vsTease").textContent = tease;
   // نصفّر عداد النقاط بدون حركة، عشان المباراة الجديدة تبدأ من صفر
   $$(".sbs .pts").forEach(e => { cancelAnimationFrame(e._raf); e.dataset.v = 0; e.textContent = 0; });
   show("vs"); SFX.play("whoosh");
@@ -1330,7 +1401,7 @@ async function startLocal(mode, a, b, nameA, nameB) {
   showVS(S.match.sides[0], S.match.sides[1], line, Date.now() + (RM.matches ? 1500 : 3200), () => {
     show("play");
     if (mode === "cpu") cpuStep(0); else localPhase(0, 0);
-  });
+  }, mode === "local" ? "نشوف مين عرقه أقوى…" : undefined);
 }
 function cpuStep(i) { if (i >= N) return finishLocal(); humanTurn(0, i, () => cpuTurn(1, i, () => cpuStep(i + 1))); }
 function localPhase(p, i) {
@@ -1398,6 +1469,51 @@ function finishLocal() {
   renderResult({ mode: m.mode, sides: m.sides, recaps: [recap(a), recap(b)] });
 }
 
+// ═════════ مزح النتيجة ═════════
+const BANTER = JSON.parse(document.getElementById("banterData").textContent);
+// يختار سطر عشوائي من المجموعة، وما يكرر نفس السطر مرتين ورا بعض
+function pickLine(key, pool) {
+  const sk = "lahjat:bt:" + key; let last = -1;
+  try { last = Number(sessionStorage.getItem(sk) ?? -1); } catch {}
+  let i = Math.floor(Math.random() * pool.length);
+  if (pool.length > 1 && i === last) i = (i + 1 + Math.floor(Math.random() * (pool.length - 1))) % pool.length;
+  try { sessionStorage.setItem(sk, i); } catch {}
+  return pool[i];
+}
+// me = الجانب اللي نكلمه (أنا، أو الفائز في جوال واحد)، op = الخصم. اللهجة اللي جاوبها me هي لهجة دولة op
+function banterFor(mode, me, op, outcome) {
+  const C = S.C[op.country], cid = op.country, gap = Math.abs(me.correct - op.correct);
+  let key, pool;
+  if (outcome === "draw") { key = "draw"; pool = BANTER.draw; }
+  else if (outcome === "win") {
+    if (me.correct === N) { key = "perfect"; pool = BANTER.perfect; }
+    else if (gap <= 1) { key = "closeWin"; pool = BANTER.closeWin; }
+    else { key = "win:" + cid; pool = BANTER.win[cid]; }
+  } else {
+    if (me.correct === 0) { key = "zero"; pool = BANTER.zero; }
+    else if (gap <= 1) { key = "closeLose"; pool = BANTER.closeLose; }
+    else { key = "lose:" + cid; pool = BANTER.lose[cid]; }
+  }
+  if (!pool || !pool.length) return null;
+  const o = mode === "cpu" ? "الكمبيوتر" : op.name;
+  const fill = t => t.replace(/\{o\}/g, o).replace(/\{c\}/g, C.name).replace(/\{d\}/g, BANTER.dem[cid] || C.dialect.replace(/^ال/, "")).replace(/\{me\}/g, S.C[me.country].name);
+  const [h, s] = pickLine(key, pool);
+  return { head: fill(h), sub: fill(s), country: C, special: !key.includes(":") && key !== "draw" ? key : "" };
+}
+function renderBanter(mode, sides, w) {
+  const [a, b] = sides, local = mode === "local";
+  let me = a, op = b, outcome = !w ? "draw" : w === a ? "win" : "lose";
+  if (local && w) { me = w; op = w === a ? b : a; outcome = "win"; } // جوال واحد: نكلم الفائز
+  const bt = banterFor(mode, me, op, outcome), el = $("#banter");
+  el.className = "banter " + outcome + (bt && bt.special ? " " + bt.special : "");
+  if (!bt) { el.classList.add("empty"); return; }
+  $("#btSeal").innerHTML = medal(bt.country);
+  $("#btKick").textContent = local ? (w ? `كلمة لـ${me.name}` : "كلمة لكم الاثنين") : "كلمة من المجلس";
+  $("#btHead").textContent = bt.head; $("#btSub").textContent = bt.sub;
+  // نعيد تشغيل حركة الدخول لو الشاشة نفسها انعرضت مرة ثانية (مباراة ثانية)
+  el.style.animation = "none"; void el.offsetWidth; el.style.animation = "";
+}
+
 // ═════════ النتيجة ═════════
 function renderResult({ mode, sides, recaps, room }) {
   const [a, b] = sides, A = S.C[a.country], B = S.C[b.country];
@@ -1413,6 +1529,7 @@ function renderResult({ mode, sides, recaps, room }) {
   }
   $("#vTitle").textContent = title; $("#vTitle").style.color = !w ? "var(--ink)" : w === a ? "var(--me)" : "var(--op)";
   $("#vText").textContent = text;
+  renderBanter(mode, sides, w);
   $("#rFace").innerHTML = sides.map((s, i) => {
     const other = S.C[sides[1 - i].country];
     return `<div class="rcard ${i ? "op" : "me"}${w === s ? " win" : ""}">${ARCH}
