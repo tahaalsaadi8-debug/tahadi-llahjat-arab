@@ -264,7 +264,7 @@ async function handle(req, res) {
 
   // البيانات الأساسية
   if (M === "GET" && p === "/api/countries") {
-    return send(res, 200, COUNTRIES.map(c => ({ id: c.id, name: c.name, flag: c.flag, flagShort: c.flagShort || c.flag,
+    return send(res, 200, COUNTRIES.map(c => ({ id: c.id, name: c.name, flag: c.flag,
       dialect: c.dialect, note: c.note || "", count: c.words.length })));
   }
   if (M === "GET" && p === "/api/board") {
@@ -411,10 +411,10 @@ function adminPage(req, res, url) {
   const inQueue = waiters().length;
   const up = Math.round((Date.now() - stats.startedAt) / 60000);
   const pairs = Object.entries(stats.pairs).sort((x, y) => y[1] - x[1]).slice(0, 10)
-    .map(([k, n]) => `<tr><td>${k.split("-").map(id => esc(BY_ID[id].flagShort || BY_ID[id].flag) + " " + esc(BY_ID[id].name)).join(" ضد ")}</td><td>${n}</td></tr>`).join("");
+    .map(([k, n]) => `<tr><td>${k.split("-").map(id => esc(BY_ID[id].flag) + " " + esc(BY_ID[id].name)).join(" ضد ")}</td><td>${n}</td></tr>`).join("");
   const days = Object.entries(stats.daily).sort().reverse()
     .map(([d, v]) => `<tr><td>${d}</td><td>${v.visits}</td><td>${v.matches}</td></tr>`).join("");
-  const rows = boardView().map(r => `<tr><td>${esc(BY_ID[r.id].flagShort || r.flag)} ${esc(r.name)}</td><td>${r.matches}</td><td>${r.wins}</td><td>${r.draws}</td><td>${r.points}</td><td>${r.understand ?? "—"}${r.understand != null ? "٪" : ""}</td></tr>`).join("");
+  const rows = boardView().map(r => `<tr><td>${esc(r.flag)} ${esc(r.name)}</td><td>${r.matches}</td><td>${r.wins}</td><td>${r.draws}</td><td>${r.points}</td><td>${r.understand ?? "—"}${r.understand != null ? "٪" : ""}</td></tr>`).join("");
   const activeRooms = [...rooms.values()].filter(r => r.status === "playing" || r.status === "waiting").length;
   const html = `<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <title>إحصائيات · من يفهم لهجة الثاني؟</title>

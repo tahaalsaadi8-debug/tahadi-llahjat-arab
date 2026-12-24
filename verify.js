@@ -47,7 +47,24 @@ server.listen(PORT, async () => {
     assert(html.includes("العب أونلاين")); ok("الواجهة فيها زر «العب أونلاين»");
     r = await fetch(B + "/r/ABCDE"); assert.equal(r.status, 200); ok("GET /r/CODE يرجع الصفحة");
 
-    const c = await j("/api/countries"); assert.equal(c.d.length, 12); assert(c.d.every(x => x.count >= 15)); ok("12 دولة، كل وحدة 15+ كلمة");
+    assert(html.includes("١٥ لهجة") && !html.includes("١٢ لهجة")); ok("نص الرئيسية: «١٥ لهجة»");
+    const c = await j("/api/countries"); assert.equal(c.d.length, 15); assert(c.d.every(x => x.count >= 15)); ok("15 دولة، كل وحدة 15+ كلمة");
+    // الشام انفصلت لأربع دول، كل وحدة علم واحد و15+ كلمة، وما فيه كلمة مكررة بين بنوكها
+    assert(!c.d.some(x => x.id === "sham")); assert.equal(new Set(c.d.map(x => x.id)).size, 15);
+    const { COUNTRIES } = require("./data");
+    const LEV = { sy: "سوريا", lb: "لبنان", jo: "الأردن", ps: "فلسطين" }, levSeen = new Map();
+    for (const [id, name] of Object.entries(LEV)) {
+      const x = c.d.find(y => y.id === id); assert(x, "ناقصة: " + id);
+      assert.equal(x.name, name); assert(x.count >= 15, `${name}: ${x.count}`);
+      assert.equal(Array.from(x.flag).length, 2, `${name}: علم واحد بس`); assert(!("flagShort" in x));
+      for (const w of COUNTRIES.find(y => y.id === id).words) {
+        assert(!levSeen.has(w[1]), `«${w[1]}» مكررة في ${name} و${levSeen.get(w[1])}`); levSeen.set(w[1], name);
+      }
+      const lq = await j("/api/quiz?country=" + id); assert.equal(lq.status, 200); assert.equal(lq.d.questions.length, 5);
+    }
+    ok(`سوريا ولبنان والأردن وفلسطين موجودة (${Object.keys(LEV).map(id => c.d.find(y => y.id === id).count).join("/")} كلمة)، ما فيه "sham"، وما فيه كلمة مكررة بينهم`);
+    assert.equal((await j("/api/quiz?country=sham")).status, 400); ok("sham → 400");
+    assert.equal((await j("/api/board")).d.board.length, 15); ok("لوحة الصدارة فيها 15 دولة");
     const q = await j("/api/quiz?country=om"); assert.equal(q.d.questions.length, 5);
     assert(q.d.questions.every(x => x.options.length === 4 && x.options[x.answer] === x.correct)); ok("quiz: 5 أسئلة، 4 خيارات، الجواب صحيح");
     assert.equal((await j("/api/quiz?country=zz")).status, 400); ok("دولة غلط → 400");
@@ -149,6 +166,15 @@ server.listen(PORT, async () => {
     const s5 = (await j(`/api/queue/${p5.d.ticket}/same`, {})).d; assert.equal(s5.status, "matched");
     assert.equal((await j(`/api/queue/${p6.d.ticket}`)).d.status, "matched"); ok("يمنيين تطابقوا لما وافقوا الاثنين على نفس الدولة");
     assert.equal((await j(`/api/queue/0123456789abcdef01234567`)).status, 404); ok("تذكرة مو موجودة → 404");
+    // دول الشام صارت دول مستقلة: لبناني وأردني يتطابقون تلقائياً (دولتين مختلفتين)
+    const l1 = await j("/api/queue", { name: "رامي", country: "lb", pid: "pidrami0001" }); assert.equal(l1.d.status, "waiting");
+    const l2 = await j("/api/queue", { name: "ليث", country: "jo", pid: "pidlaith001" }); assert.equal(l2.d.status, "matched", JSON.stringify(l2.d));
+    const ls = (await j(`/api/queue/${l1.d.ticket}`)).d; assert.equal(ls.status, "matched");
+    assert.equal((await j(`/api/room/${ls.code}/state?token=${ls.token}`)).d.q.country, "jo");
+    assert.equal((await j(`/api/room/${ls.code}/state?token=${l2.d.token}`)).d.q.country, "lb");
+    await j(`/api/room/${ls.code}/leave?token=${ls.token}`, {}); ok("أونلاين: لبنان ضد الأردن تطابقوا، كل واحد يجاوب لهجة الثاني");
+    r = await j("/api/result", { mode: "local", a: { country: "ps", points: 33, correct: 3 }, b: { country: "sy", points: 20, correct: 2 } });
+    assert.equal(r.status, 200); assert.equal((await boardOf("ps")).wins, 1); ok("جوال واحد: فلسطين ضد سوريا انحسبت، وفلسطين فازت");
 
     // الإدارة
     assert.equal((await fetch(B + "/admin")).status, 401);
